@@ -282,7 +282,9 @@ hud.innerHTML=race.t+(done?', ordine d’arrivo':t<0?', mossa tra '+Math.ceil(-t
 requestAnimationFrame(frame)})(0)}
 // stanza in rete diretta: il telefono di chi la crea conserva i dati
 let NET;
-function p2p(code,host){NET&&NET.destroy();
+async function p2p(code,host){for(let n=1;;n++)try{return await link(code,host)}catch(e){NET.destroy();if(n==3||!['peer-unavailable','unavailable-id','network'].includes(e.type))throw e;await new Promise(r=>setTimeout(r,3000))}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&NET&&NET.disconnected&&!NET.destroyed)NET.reconnect()});
+function link(code,host){NET&&NET.destroy();
 const key='p2p'+code,subs=new Set(),conns=[];let store={},up;
 if(host)try{store=JSON.parse(localStorage[key]||'{}')}catch(e){}
 const notify=()=>setTimeout(()=>subs.forEach(f=>f()));
@@ -292,7 +294,7 @@ const list=p=>({docs:Object.keys(store).filter(k=>k.startsWith(p+'/')&&!k.slice(
 const watch=f=>{subs.add(f);setTimeout(f);return()=>subs.delete(f)};
 const db={doc:p=>({get:async()=>snap(p),set:async v=>{if(host)apply(p,v);else{if(!up.open)throw 0;up.send({p,v})}},onSnapshot:cb=>watch(()=>cb(snap(p)))}),
 collection:p=>({get:async()=>list(p),onSnapshot:cb=>watch(()=>cb(list(p)))}),close:()=>NET.destroy()};
-return new Promise((ok,no)=>{const id='scuderiapalio-'+code,peer=NET=host?new Peer(id):new Peer(),timer=setTimeout(()=>no(0),20000),done=()=>{clearTimeout(timer);ok(db)};
+return new Promise((ok,no)=>{const id='scuderiapalio-'+code,peer=NET=host?new Peer(id):new Peer(),timer=setTimeout(()=>no({type:peer.open?'rete':'server'}),20000),done=()=>{clearTimeout(timer);ok(db)};
 peer.on('error',e=>{clearTimeout(timer);no(e)});
 peer.on('disconnected',()=>{if(!peer.destroyed)peer.reconnect()});
 if(host){peer.on('open',done);peer.on('connection',c=>{c.on('open',()=>{conns.push(c);c.send({all:store})});c.on('data',m=>apply(m.p,m.v))})}
@@ -303,7 +305,8 @@ const $=id=>document.getElementById(id),clean=o=>JSON.parse(JSON.stringify(o),(k
 const mine=o=>({m:o.m,h:o.h,foals:o.foals,log:o.log.slice(0,12),wins:o.wins||[]});
 const act=()=>Object.entries(M.all).filter(([,p])=>!p.left);
 const page=h=>{$('m').innerHTML=h};
-const fail=()=>{page('<h2>Connessione non riuscita</h2><p>Controlla il codice e la connessione a internet, e che il creatore abbia il gioco aperto. Poi riprova.</p>'+btn('mp|leave','Torna al menu','p'))};
+const WHY={'peer-unavailable':'La stanza non risponde: controlla il codice e tieni il gioco aperto sullo schermo del creatore.',rete:'Le due reti non riescono a collegarsi. Provate con entrambi i telefoni sullo stesso Wi-Fi.',server:'Il servizio di collegamento non risponde. Riprova tra qualche minuto.','browser-incompatible':'Questo browser non permette il collegamento. Apri il link con Safari o Chrome.'};
+const fail=e=>page('<h2>Connessione non riuscita</h2><p>'+(WHY[e&&e.type]||'Errore: '+String(e&&(e.type||e.message)||'collegamento chiuso').replace(/[<>&]/g,''))+'</p>'+btn('mp|menu','Riprova','p')+btn('mp|leave','Torna al menu'));
 const put=extra=>M.db.doc(M.path+'/players/'+M.id).set(clean({name:M.name,ready:-1,state:S?mine(S):null,bids:[],left:false,...extra})).catch(fail);
 async function mp(cmd){
 if(cmd=='menu')return page(`<h1>Multigiocatore</h1><p><input id="nm" maxlength="16" placeholder="Nome della tua scuderia"></p><h3>Crea una stanza</h3>${[['Facile',200000],['Medio',100000],['Difficile',50000]].map(d=>btn('mp|new'+d[1],d[0]+', '+E(d[1]),'p')).join('')}<h3>Entra con un codice</h3><input id="cd" maxlength="5" placeholder="Codice">${btn('mp|join','Entra','p')}${localStorage.palioMP?btn('mp|back','Rientra nell’ultima stanza'):''}${btn('mp|leave','Indietro')}`);
@@ -314,7 +317,7 @@ if(cmd=='undo'){M.wait=false;await put({});return render()}
 let code,name,id,budget=0;
 if(cmd=='back')({code,name,id}=JSON.parse(localStorage.palioMP));
 else{name=$('nm').value.trim()||'Scuderia '+I(10,99);id='p'+Math.random().toString(36).slice(2,10);
-if(cmd=='join')code=$('cd').value.trim().toUpperCase();else{budget=+cmd.slice(3);code=Math.random().toString(36).slice(2,7).toUpperCase()}}
+if(cmd=='join')code=$('cd').value.trim().toUpperCase();else{budget=+cmd.slice(3);code=Array.from({length:5},()=>P([...'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'])).join('')}}
 page('<p>Collegamento alla stanza…</p>');
 try{const db=await p2p(code,!!budget||cmd=='back'&&!!localStorage['p2p'+code]);const path='rooms/'+code;
 if(budget)await db.doc(path).set({host:id,budget,turn:0});
@@ -324,7 +327,7 @@ M={db,path,code,name,id,all:{},room:clean(r.data()),turn:-1,off:[]};S=null;A=nul
 localStorage.palioMP=JSON.stringify({code,name,id});
 if(cmd!='back')await put({});
 M.off.push(db.collection(path+'/players').onSnapshot(q=>{M.all={};q.docs.forEach(d=>M.all[d.id]=clean(d.data()));sync()}));
-M.off.push(db.doc(path).onSnapshot(d=>{if(d.exists){M.room=clean(d.data());sync()}}))}catch(e){fail()}}
+M.off.push(db.doc(path).onSnapshot(d=>{if(d.exists){M.room=clean(d.data());sync()}}))}catch(e){fail(e)}}
 function sync(){if(!M)return;const r=M.room,me=M.all[M.id];if(!me)return;
 if(!r.turn)return page(`<h1>${M.code}</h1><p>Dai questo codice agli amici. Giocatori nella stanza:</p>${act().map(([,p])=>`<div class="c">${p.name}</div>`).join('')}${r.host==M.id?btn('mp|go',act().length<2?'Servono almeno 2 giocatori':'Inizia la partita','p'):'<p>In attesa che il creatore inizi.</p>'}${btn('mp|leave','Esci')}`);
 if(r.turn!=M.turn){const first=M.turn<0;M.turn=r.turn;M.wait=me.ready==r.turn;const st=M.wait&&me.state||r.states[M.id];if(!st)return fail();
