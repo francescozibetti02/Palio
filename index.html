@@ -286,10 +286,7 @@ sc.add(g);return{g,legs,neck,tail,...J3}}
 // fantino a pelo: cosce strette sul costato, busto in avanti, redini e nerbo
 function limb(p,a,b,r1,r2,c){const A=new T.Vector3(...a),d=new T.Vector3(...b).sub(A),o=mesh(new T.CylinderGeometry(r2,r1,d.length(),12),c,0,0,0,p);
 o.position.copy(A).addScaledVector(d,.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());mesh(ball(r1),c,...a,p);mesh(ball(r2),c,...b,p)}
-function jockey(g,c1,c2,kit){const L=liste(kit),Q=kit&&kit[0]=='#'?kit.split(','):null,cap=Q?Q[2]:0,c3=Q?Q[3]:L[0]||c2,leg=x=>Q?'#f6f5ef':x>0?c2:c1;
-if(Q){for(const a of[Math.PI/2-.5,Math.PI*1.5-.5])mesh(new T.SphereGeometry(.163,8,12,a,1,0,Math.PI*.54),Q[3],0,2.82,.475,rider).rotation.x=-.12;
-const col=mesh(new T.TorusGeometry(.085,.028,8,20),Q[1],0,2.66,.43,rider);col.rotation.x=2.25;
-for(const[y,z]of[[2.12,.15],[2.25,.27],[2.37,.41]])for(const k of[-1,1]){const f=mesh(new T.ConeGeometry(.035,.09,8),Q[1],k*.045,y,z,rider);f.rotation.z=k*Math.PI/2}}const rider=new T.Group(),arm=new T.Group(),W=0xf4efe4,SK=0xc68a66;g.add(rider);
+function jockey(g,c1,c2,kit){const L=liste(kit),Q=kit&&kit[0]=='#'?kit.split(','):null,cap=Q?Q[2]:0,c3=Q?Q[3]:L[0]||c2,leg=x=>Q?'#f6f5ef':x>0?c2:c1;const rider=new T.Group(),arm=new T.Group(),W=0xf4efe4,SK=0xc68a66;g.add(rider);
 const bust=loft([[2.02,-.14,.1],[2.1,-.06,.16],[2.3,.1,.15],[2.48,.27,.19],[2.6,.37,.14],[2.65,.42,.04]],0xffffff,rider,1.15);bust.geometry=bust.geometry.toNonIndexed();const P0=bust.geometry.attributes.position,A1=new T.Color(c1),A2=new T.Color(c2),vc=[];
 for(let f=0;f<P0.count;f+=3){const x=(P0.getX(f)+P0.getX(f+1)+P0.getX(f+2))/3,ring=Math.floor(f/96),c=L.length&&ring%8==5?new T.Color(L[(ring>>3)%L.length]):x>0?A1:A2;for(let k=0;k<3;k++)vc.push(c.r,c.g,c.b)}bust.geometry.setAttribute('color',new T.Float32BufferAttribute(vc,3));bust.material.vertexColors=true;
 
@@ -306,6 +303,9 @@ limb(a,[x*.2,2.52-oy,.33-oz],[x*.34,2.25-oy,.45-oz],.085,.062,cm);limb(a,[x*.34,
 mesh(ball(.052),SK,x*.125,2.2-oy,.8-oz,a);
 hair([x*.12,2.2,.8],[x*.3,1.9,1.35],[x*.11,2.03,1.93],0x2a1a10,g,.012)}
 arm.position.set(0,2.52,.33);rider.add(arm);limb(arm,[.14,-.32,.46],[.2,-.02,-.3],.022,.012,0x7a5530);
+if(Q){for(const a of[Math.PI/2-.5,Math.PI*1.5-.5])mesh(new T.SphereGeometry(.163,8,12,a,1,0,Math.PI*.54),Q[3],0,2.82,.475,rider).rotation.x=-.12;
+const col=mesh(new T.TorusGeometry(.085,.028,8,20),Q[1],0,2.66,.43,rider);col.rotation.x=2.25;
+for(const[y,z]of[[2.12,.15],[2.25,.27],[2.37,.41]])for(const k of[-1,1]){const f=mesh(new T.ConeGeometry(.035,.09,8),Q[1],k*.045,y,z,rider);f.rotation.z=k*Math.PI/2}}
 return{rider,arm}}
 // ritratti in scuderia
 let PR,pc={};
